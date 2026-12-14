@@ -94,11 +94,11 @@ struct Workspace: Sendable {
     func file(_ path: String) -> URL { url.appendingPathComponent(path) }
     func safe(_ path: String) throws -> URL {
         let target = file(path)
-        guard !path.hasPrefix("/"), !path.split(separator:"/").contains(".."), !path.isEmpty else { throw Issue("无效路径") }
+        guard !path.hasPrefix("/"), !path.split(separator:"/").contains(".."), !path.isEmpty else { throw Issue(tr("无效路径", "Invalid path.")) }
         var part = url
         for bit in path.split(separator:"/") {
             part.appendPathComponent(String(bit))
-            if (try? FileManager.default.destinationOfSymbolicLink(atPath: part.path)) != nil { throw Issue("不处理符号链接 \(path)") }
+            if (try? FileManager.default.destinationOfSymbolicLink(atPath: part.path)) != nil { throw Issue(tr("不处理符号链接 \(path)", "Symbolic links are unsupported · \(path)")) }
         }
         return target
     }
@@ -109,13 +109,13 @@ struct Workspace: Sendable {
     }
     func load(_ path: String) throws -> String {
         let target = try safe(path)
-        guard (try target.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) <= 2_000_000 else { throw Issue("文件超过 2 MB，请在 Finder 中查看") }
+        guard (try target.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) <= 2_000_000 else { throw Issue(tr("文件超过 2 MB，请在 Finder 中查看", "File exceeds 2 MB. Open it in Finder.")) }
         return try String(contentsOf:target,encoding:.utf8)
     }
     func create(sample: Bool = false) throws {
         let fm = FileManager.default
         if fm.fileExists(atPath:file(".aipaper/version").path) { return }
-        if fm.fileExists(atPath:url.path), try fm.contentsOfDirectory(atPath:url.path).contains(where: { $0 != ".DS_Store" }) { throw Issue("请选择空目录，已有项目请通过「打开」或「导入」使用。") }
+        if fm.fileExists(atPath:url.path), try fm.contentsOfDirectory(atPath:url.path).contains(where: { $0 != ".DS_Store" }) { throw Issue(tr("请选择空目录，已有项目请通过「打开」或「导入」使用。", "Choose an empty directory or open or import an existing project.")) }
         for f in Self.folders { try fm.createDirectory(at: safe(f),withIntermediateDirectories:true) }
         try write("README.md", "# \(name)\n\n主入口为 paper/main.tex，默认使用 XeLaTeX。data/raw 放原始数据，projects 放工程，research 放研究笔记，exports 放导出结果。")
         try write("AGENTS.md", """
@@ -181,10 +181,10 @@ struct Workspace: Sendable {
         return paths.sorted()
     }
     func commit(_ path: String, base: String, text: String) throws -> String {
-        guard try load(path) == base else { throw Issue("原文件已变化，保留草稿，请先处理冲突。") }
+        guard try load(path) == base else { throw Issue(tr("原文件已变化，保留草稿，请先处理冲突。", "The original changed. Resolve the conflict before saving your draft.")) }
         let backup = ".aipaper/backup/" + UUID().uuidString
         try write(backup,base)
-        guard try load(path) == base else { throw Issue("写入前检测到其他修改，已取消。") }
+        guard try load(path) == base else { throw Issue(tr("写入前检测到其他修改，已取消。", "Saving canceled because the file changed on disk.")) }
         try write(path,text)
         return backup
     }

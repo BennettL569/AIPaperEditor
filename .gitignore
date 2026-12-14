@@ -3,3 +3,6 @@
 .swiftpm/
 dist/
 *.xcuserstate
+*.aiprogress
+.env
+.env.*

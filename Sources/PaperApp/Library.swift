@@ -15,32 +15,32 @@ struct Library:View {
     }
     func heading(_ title:String,_ note:String) -> some View {
         VStack(alignment:.leading,spacing:6) {
-            Text(title).font(.system(size:22,weight:.semibold))
-            Text(note).foregroundStyle(.secondary).font(.callout)
+            Text(title).font(.system(size:20,weight:.semibold)).lineLimit(2).truncationMode(.middle)
+            Text(note).foregroundStyle(Color.captionInk).font(.callout).lineSpacing(3).lineLimit(3).truncationMode(.middle)
         }.frame(maxWidth:.infinity,alignment:.leading)
     }
     var files:some View {
         VStack(spacing:16) {
             HStack{
-                heading(d.ws.name,"\(d.paths.count) 个文件 · 复制导入后按类型归档")
-                TextField("过滤文件",text:$search).textFieldStyle(.roundedBorder).frame(width:180)
-                Button("导入资料"){d.pickImport(template:false)}.buttonStyle(Primary())
+                heading(d.ws.name,tr("\(d.paths.count) 个文件 · 复制导入后按类型归档", "\(d.paths.count) files · Imports are copied and sorted by type"))
+                TextField(tr("过滤文件", "Filter files"),text:$search).textFieldStyle(.roundedBorder).frame(width:180)
+                Button(tr("导入资料", "Import")){d.pickImport(template:false)}.buttonStyle(Primary())
             }
             List(d.paths.filter{search.isEmpty || $0.localizedCaseInsensitiveContains(search)},id:\.self){path in
                 HStack{
                     Image(systemName:path.hasSuffix(".tex") ? "doc.text":"doc").foregroundStyle(Color.pine)
                     Text(path).font(.system(size:13,design:.monospaced)).textSelection(.enabled)
                     Spacer()
-                    if path == d.entry {Text("主入口").foregroundStyle(Color.pine)}
+                    if path == d.entry {Text(tr("主入口", "Main")).foregroundStyle(Color.pine)}
                     if path.hasSuffix(".tex") && path.hasPrefix("paper/") {
                         if path != d.entry {
-                            Button("设为入口"){
-                                if d.confirm("切换并编译主文件？","仅运行可信的 LaTeX。切换入口将清空本次撤销栈。","信任并切换") { d.perform{try d.setMain(path)} }
+                            Button(tr("设为入口", "Set as Main")){
+                                if d.confirm(tr("切换并编译主文件？", "Change main file and compile?"),tr("仅运行可信的 LaTeX。切换入口将清空本次撤销栈。", "Only run trusted LaTeX. Changing the main file clears undo history."),tr("信任并切换", "Trust and Switch")) { d.perform{try d.setMain(path)} }
                             }
                         }
-                        Button("编辑"){d.open(path)}
+                        Button(tr("编辑", "Edit")){d.open(path)}
                     }
-                    IconAction("folder","在 Finder 中查看"){NSWorkspace.shared.activateFileViewerSelecting([d.ws.file(path)])}
+                    IconAction("folder",tr("在 Finder 中查看", "Show in Finder")){NSWorkspace.shared.activateFileViewerSelecting([d.ws.file(path)])}
                 }.padding(.vertical,2)
             }.listStyle(.inset)
         }.padding(24)
@@ -48,9 +48,9 @@ struct Library:View {
     var history:some View {
         VStack(spacing:16){
             HStack{
-                heading("最近操作","记录当前会话中的保存、导入、写作和外部修改")
-                Button("撤销上次保存或导入"){d.undo()}.disabled(d.undoSteps.isEmpty)
-                Button("查看备份"){NSWorkspace.shared.open(d.ws.file(".aipaper/backup"))}
+                heading(tr("最近操作", "Recent Activity"),tr("记录当前会话中的保存、导入、写作和外部修改", "Saves, imports, drafts and external changes in this session"))
+                Button(tr("撤销上次保存或导入", "Undo Last Save or Import")){d.undo()}.disabled(d.undoSteps.isEmpty)
+                Button(tr("查看备份", "View Backups")){NSWorkspace.shared.open(d.ws.file(".aipaper/backup"))}
             }
             List(d.activity){event in
                 HStack(spacing:16) {
@@ -63,15 +63,15 @@ struct Library:View {
     }
     var summary:String {
         switch d.area {
-        case .code:"查看脚本与依赖，识别时不会执行工程代码。"
-        case .data:"核对实验指标，将原始结果作为论文证据。"
-        default:"整理研究主张、验证依据和仍需完成的实验。"
+        case .code:tr("查看脚本与依赖，识别时不会执行工程代码。", "Inspect scripts and dependencies without running code.")
+        case .data:tr("核对实验指标，将原始结果作为论文证据。", "Check metrics and cite the original results.")
+        default:tr("整理研究主张、验证依据和仍需完成的实验。", "Collect claims, evidence and experiments to run.")
         }
     }
     var research:some View {
         HStack(spacing:0){
             VStack(alignment:.leading,spacing:16){
-                heading(d.area.rawValue,summary).padding(.horizontal,7)
+                heading(d.area.title,summary).padding(.horizontal,7)
                 ScrollView {
                     VStack(spacing:6){
                         ForEach(d.materials,id:\.self){file in
@@ -93,39 +93,39 @@ struct Library:View {
                 Button {
                     if d.area == .idea {d.noteName = "";d.noteText = "";d.sheet = .note}
                     else {d.pickImport(template:false)}
-                }label:{Label(d.area == .idea ? "新增创新点":"导入文件",systemImage:"plus.circle")}.buttonStyle(.plain).foregroundStyle(Color.pine).padding(8)
-            }.padding(17).frame(width:254).background(Color.panel.opacity(0.54))
+                }label:{Label(d.area == .idea ? tr("新增创新点", "New Idea"):tr("导入文件", "Import Files"),systemImage:"plus.circle")}.buttonStyle(.plain).foregroundStyle(Color.pine).padding(8)
+            }.padding(17).frame(width:226).background(Color.panel.opacity(0.58))
             Divider()
             if let file = d.activeMaterial {
                 ScrollView {
                     VStack(alignment:.leading,spacing:21) {
                         HStack{
                             heading(Document(path:file,body:d.notes[file] ?? "").title,file)
-                            Button("在 Finder 中显示"){NSWorkspace.shared.activateFileViewerSelecting([d.ws.file(file)])}
-                            Button("引用并写作"){d.reference(file)}.buttonStyle(Primary()).disabled(d.inProgress)
+                            IconAction("folder", tr("在 Finder 中显示", "Show in Finder")){NSWorkspace.shared.activateFileViewerSelecting([d.ws.file(file)])}
+                            Button(tr("引用并写作", "Use in Paper")){d.reference(file)}.buttonStyle(Primary()).disabled(d.inProgress)
                         }
                         Divider()
                         if file.hasSuffix(".csv") {
                             DataView(text:d.notes[file] ?? "").id(file)
                         } else {
-                            Text(d.notes[file] ?? "该格式仅支持在 Finder 中查看。").font(d.area == .code ? .system(size:14,design:.monospaced):.system(size:15)).lineSpacing(6).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading).padding(20).background(Color.panel,in:RoundedRectangle(cornerRadius:12))
+                            Text(d.notes[file] ?? tr("该格式仅支持在 Finder 中查看。", "Open this file in Finder.")).font(d.area == .code ? .system(size:14,design:.monospaced):.system(size:15)).lineSpacing(6).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading).padding(20).background(Color.panel,in:RoundedRectangle(cornerRadius:12))
                         }
                         HStack{
-                            Text("资料识别").font(.headline)
+                            Text(tr("资料识别", "Analysis")).font(.headline)
                             Spacer()
-                            Button("本地刷新"){d.analyze(false)}
-                            Button("内置 AI 刷新"){d.analyze(true)}
-                            Button("交给终端…"){d.promptCopy = d.guide;d.sheet = .task}
+                            Button(tr("本地刷新", "Local Scan")){d.analyze(false)}
+                            Button(tr("内置 AI 刷新", "Analyze with AI")){d.analyze(true)}
+                            Button(tr("交给终端…", "Use Terminal…")){d.promptCopy = d.guide;d.sheet = .task}
                         }.disabled(d.inProgress)
                         if !d.answer.isEmpty {
                             Text(d.answer).textSelection(.enabled).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(15).background(Color.pine.opacity(0.08),in:RoundedRectangle(cornerRadius:10))
-                            Button("保存为研究记录"){d.noteName = (file as NSString).lastPathComponent+" 分析";d.noteText = d.answer+"\n\n来源 "+file;d.sheet = .note}.disabled(d.inProgress)
-                        } else {Text("本地刷新仅解析文件。AI 刷新使用你的 API，发送前可检查资料。").foregroundStyle(.secondary)}
-                        if d.inProgress && d.flow == "research" {Button("停止识别"){d.discard()}}
-                    }.padding(28)
+                            Button(tr("保存为研究记录", "Save as Research Note")){d.noteName = (file as NSString).lastPathComponent+tr(" 分析", " Analysis");d.noteText = d.answer+tr("\n\n来源 ", "\n\nSource ")+file;d.sheet = .note}.disabled(d.inProgress)
+                        } else {Text(tr("本地刷新仅解析文件。AI 刷新使用你的 API，发送前可检查资料。", "Local Scan runs on this Mac. Review the content before sending it to your API.")).foregroundStyle(.secondary)}
+                        if d.inProgress && d.flow == "research" {Button(tr("停止识别", "Stop")){d.discard()}}
+                    }.frame(maxWidth: 910).padding(28).frame(maxWidth: .infinity)
                 }.frame(maxWidth:.infinity)
             } else {
-                ContentUnavailableView("尚无\(d.area.rawValue)",systemImage:d.area.symbol,description:Text("先从左侧添加资料。"))
+                ContentUnavailableView(tr("尚无\(d.area.title)", "No items in \(d.area.title)"),systemImage:d.area.symbol,description:Text(tr("先从左侧添加资料。", "Add material using the sidebar.")))
             }
         }
     }
@@ -138,19 +138,19 @@ struct DataView:View {
         let grid = rows
         if let headers = grid.first, headers.count > 1 {
             HStack{
-                Text("实验对比").font(.headline)
+                Text(tr("实验对比", "Experiment Comparison")).font(.headline)
                 Spacer()
-                Picker("指标",selection:$metric){
+                Picker(tr("指标", "Metric"),selection:$metric){
                     ForEach(1..<headers.count,id:\.self){Text(headers[$0]).tag($0)}
                 }.labelsHidden().frame(width:110)
             }
             Chart(1..<grid.count,id:\.self) { i in
                 if grid[i].indices.contains(metric), let v = Double(grid[i][metric]) {
-                    BarMark(x:.value("组别",grid[i][0]),y:.value("指标",v),width:.ratio(0.48))
-                        .foregroundStyle(i == 1 ? Color.secondary.opacity(0.45) : Color.pine)
-                        .cornerRadius(5).annotation(position:.top){Text(grid[i][metric]).fontWeight(.medium).monospacedDigit()}
+                    BarMark(x:.value(tr("组别", "Group"),grid[i][0]),y:.value(tr("指标", "Metric"),v),width:.ratio(0.48))
+                        .foregroundStyle(i == 1 ? Color.captionInk.opacity(0.48) : Color.pine)
+                        .cornerRadius(8).annotation(position:.top){Text(grid[i][metric]).fontWeight(.medium).monospacedDigit()}
                 }
-            }.frame(height:175).padding(.top,16)
+            }.frame(height:196).padding(.top,20).padding(.horizontal,8)
             Grid(horizontalSpacing:26,verticalSpacing:10){
                 ForEach(grid.indices,id:\.self){i in
                     GridRow{ForEach(grid[i].indices,id:\.self){j in

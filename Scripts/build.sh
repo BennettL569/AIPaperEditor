@@ -21,10 +21,10 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIconFile</key><string>Paper</string>
 <key>CFBundleName</key><string>AIPaperEditor</string>
 <key>CFBundleDisplayName</key><string>AIPaperEditor</string>
-<key>CFBundleIdentifier</key><string>local.aipaper.editor.demo</string>
+<key>CFBundleIdentifier</key><string>com.BennettL569.AIPaperEditor</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.2.0</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
@@ -37,4 +37,8 @@ if [ -d dist/AIPaperEditor.app ]; then
   mv dist/AIPaperEditor.app "$stage/previous.app"
 fi
 mv "$app" dist/AIPaperEditor.app
+archive="AIPaperEditor-macOS-$(uname -m).zip"
+ditto -c -k --keepParent --norsrc dist/AIPaperEditor.app "$stage/$archive"
+mv "$stage/$archive" "dist/$archive"
 echo "dist/AIPaperEditor.app"
+echo "dist/$archive"

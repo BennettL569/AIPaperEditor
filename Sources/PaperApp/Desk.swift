@@ -5,7 +5,7 @@ import SwiftTerm
 
 enum Layout: String, CaseIterable { case source = "源码", split = "分栏", preview = "预览" }
 enum Route: String, CaseIterable { case offline = "离线示例", api = "内置 API", replay = "终端演示", live = "本机终端" }
-enum Panel: String, Identifiable { case settings, export, task, log, api, note
+enum Panel: String, Identifiable { case settings, apiSettings, export, task, log, api, note
     var id: String {rawValue}
 }
 enum Phase {case idle, writing, paused, review, listening}
@@ -43,9 +43,12 @@ struct UndoFile {
     var lastBuild = ""
     var message: String?
     var sheet: Panel?
-    var profile = Profile()
+    let apiSettings: APISettings
+    var profile: Profile { apiSettings.activeProfile }
     var route = Route.offline
     var phase = Phase.idle
+    var asking = false
+    var reply = ""
     var prompt = ""
     var promptCopy = ""
     var pending = ""
@@ -102,7 +105,8 @@ struct UndoFile {
         let target = activeMaterial ?? area.dir
         return "请检查工作区内的 \(target)，将\(area.rawValue)的摘要、依据路径和局限以 Markdown 形式保存到 \(folder)/ 下的新文件。不要修改或覆盖已有文件，不执行项目代码。"
     }
-    init(workspace: Workspace = .sample) {
+    init(workspace: Workspace = .sample, apiSettings: APISettings = APISettings()) {
+        self.apiSettings = apiSettings
         ws = workspace
         do {
             try ws.create(sample:true)
@@ -114,8 +118,8 @@ struct UndoFile {
         do {try action()} catch {message = error.localizedDescription}
     }
     func guardSwitch() throws {
-        guard !inProgress else { throw Issue("请先在论文写作页结束或放弃本次任务。") }
-        guard !dirty && !changed else { throw Issue("当前文件有未保存内容，请先保存或重新载入。") }
+        guard !inProgress else { throw Issue(tr("请先在论文写作页结束或放弃本次任务。", "Finish or discard the current task first.")) }
+        guard !dirty && !changed else { throw Issue(tr("当前文件有未保存内容，请先保存或重新载入。", "Save or reload the current file first.")) }
     }
     func openContent() throws {
         refresh()
@@ -127,7 +131,8 @@ struct UndoFile {
         page = entry == Workspace.main ? chapters.firstIndex(of:file) ?? 0 : 0
         area = .write; changed = false; pdf = nil; outdated = true; buildError = false
         context = ""; contextPath = ""; prompt = ""; answer = ""; progress = ""; mode = .split
-        log("已打开「\(ws.name)」")
+        asking = false; reply = ""; flow = ""; draft = ""; pending = ""; seed = ""; promptCopy = ""
+        log(tr("已打开「\(ws.name)」", "Opened “\(ws.name)”"))
     }
     func refresh() {
         let new = ws.list()
@@ -139,13 +144,17 @@ struct UndoFile {
         if notes != items {notes = items}
     }
     func open(_ file:String) {
-        if path == file {area = .write; return}
+        if path == file {
+            area = .write
+            page = entry == Workspace.main ? chapters.firstIndex(of: file) ?? 0 : 0
+            return
+        }
         perform {
             try guardSwitch()
             let content = try ws.load(file)
             path = file; base = content; source = base; area = .write
             page = entry == Workspace.main ? chapters.firstIndex(of:file) ?? 0 : 0
-            changed = false; answer = ""; progress = ""
+            changed = false; answer = ""; progress = ""; reply = ""
             schedule()
         }
     }
@@ -182,17 +191,17 @@ struct UndoFile {
     }
     func save(accept: Bool = false) {
         perform {
-            guard !changed else {throw Issue("磁盘上存在其他修改。请复制草稿后重新载入。")}
-            guard !inProgress || (phase == .review && accept) else {throw Issue("草稿尚未确认，请先完成审阅。")}
-            guard !accept || (seed == source && !draft.isEmpty) else { throw Issue("起草期间原文发生变化，请复制草稿后手动合并。") }
+            guard !changed else {throw Issue(tr("磁盘上存在其他修改。请复制草稿后重新载入。", "The file changed on disk. Copy your draft and reload."))}
+            guard !inProgress || (phase == .review && accept) else {throw Issue(tr("草稿尚未确认，请先完成审阅。", "Finish reviewing the draft before saving."))}
+            guard !accept || (seed == source && !draft.isEmpty) else { throw Issue(tr("起草期间原文发生变化，请复制草稿后手动合并。", "The source changed during drafting. Copy the draft and merge it manually.")) }
             let value = accept ? body : source
             if value != base {
                 let backup = try ws.commit(path,base:base,text:value)
                 undoSteps.append([UndoFile(path:path,old:backup,after:Data(value.utf8))])
                 source = value; base = value; dateSaved = Date()
-                log((accept ? "接受草稿并保存  " : "保存  ")+name)
+                log((accept ? tr("接受草稿并保存  ", "Accepted and saved  ") : tr("保存  ", "Saved  "))+name)
             }
-            if accept {clearDraft();progress = "修改已保存，可从操作记录撤销。"}
+            if accept {clearDraft();progress = tr("修改已保存，可从操作记录撤销。", "Saved. You can undo this in History.")}
             refresh()
             if lastBuild != value {schedule()}
         }
@@ -202,7 +211,7 @@ struct UndoFile {
             let text = try ws.load(path)
             discard()
             base = text; source = text; changed = false
-            refresh(); schedule(); log("从磁盘载入 "+name)
+            refresh(); schedule(); log(tr("从磁盘载入 ", "Reloaded from disk · ")+name)
         }
     }
     func undo() {
@@ -210,7 +219,7 @@ struct UndoFile {
             try guardSwitch()
             guard let step = undoSteps.last else {return}
             for item in step {
-                guard try Data(contentsOf:ws.safe(item.path)) == item.after else {throw Issue("文件已变化，撤销已拦截。")}
+                guard try Data(contentsOf:ws.safe(item.path)) == item.after else {throw Issue(tr("文件已变化，撤销已拦截。", "The file changed. Undo was canceled."))}
             }
             for item in step {
                 if let old = item.old {try ws.write(item.path,ws.load(old))}
@@ -219,7 +228,7 @@ struct UndoFile {
             undoSteps.removeLast()
             refresh()
             if paths.contains(path) {base = try ws.load(path);source = base} else {try openContent()}
-            log("已撤销上次保存或导入"); progress = "上次修改已撤销。"; schedule()
+            log(tr("已撤销上次保存或导入", "Undid the last save or import")); progress = tr("上次修改已撤销。", "Last change undone."); schedule()
         }
     }
     func pulse() {
@@ -231,7 +240,7 @@ struct UndoFile {
                 try? FileManager.default.removeItem(at:ws.file(file))
                 if chunk == "--finish" { finish(); break }
                 if draft.count > 50000 {finish();break}
-                draft += chunk; progress = "终端工具已送达 \(draft.count) 字";outdated = true; schedule(delay:320)
+                draft += chunk; progress = tr("终端工具已送达 \(draft.count) 字", "Received \(draft.count) characters");outdated = true; schedule(delay:320)
             }
         }
         guard refreshTick % 5 == 0 else {return}
@@ -241,7 +250,7 @@ struct UndoFile {
                 if dirty || inProgress {
                     changed = true
                 } else {
-                    source = disk; base = disk; log("同步外部修改  "+name); schedule()
+                    source = disk; base = disk; log(tr("同步外部修改  ", "Synced external changes · ")+name); schedule()
                 }
             }
         } else {changed = true}
@@ -251,7 +260,7 @@ struct UndoFile {
             if old != notes {
                 let diff = notes.keys.filter{notes[$0] != old[$0]}
                 if diff.contains(where:{$0.hasPrefix("paper/") && $0 != path}) && !dirty && !inProgress {schedule()}
-                if diff.contains(where:{$0.hasPrefix("research/")}) {log("检测到研究记录更新")}
+                if diff.contains(where:{$0.hasPrefix("research/")}) {log(tr("检测到研究记录更新", "Research notes updated"))}
             }
         }
     }

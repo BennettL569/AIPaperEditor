@@ -11,11 +11,12 @@
 @media(min-width:931px) and (max-height:840px){
 body{padding-top:14px}header,.intro{margin-bottom:11px}.paper img{max-width:333px}.paper{padding:10px}.source{min-height:395px;line-height:1.55}.console,.bottom,.top{padding:10px 16px}.panehead{padding:8px 16px}
 }
+#run[aria-label="发送"]{min-width:36px;width:36px;height:36px;padding:0;border-radius:50%;font-size:21px;background:#145dc1;color:white}
 </style></head>
 <body>
 <header><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#006250" rx="8"/><path d="M8 24V8h16M8 24h7M12 12h10M12 16h6" stroke="white" fill="none" stroke-width="1.8"/><path d="m18 24 7-7" stroke="#90eace" stroke-width="3"/></svg>AIPaperEditor <small>写作交互演示</small></div><small>离线模拟 · 不调用模型，不写入文件</small></header>
 <div class="intro row"><div><h1>让 Agent 补写一段实验分析</h1><p>对照表格检查新增的数字和结论，再决定是否写进论文。</p></div>
-<div class="controls"><select id="agent" aria-label="写作来源"><option>内置 API · 逐字</option><option>终端 Agent · 分句</option><option>终端 Agent · 正文流</option></select><button class="primary" id="run">开始写作</button></div></div>
+<div class="controls"><select id="agent" aria-label="写作来源"><option>内置 API · 逐字</option><option>终端 Agent · 分句</option><option>终端 Agent · 正文流</option></select><button class="primary" id="run" aria-label="发送" title="发送">↑</button></div></div>
 <main><div class="row top"><span class="path">paper / sections / <b>results.tex</b></span><div class="controls" id="modes" role="group" aria-label="视图"><button data-mode="source">源码</button><button data-mode="split" class="active">分栏</button><button data-mode="preview">预览</button></div></div>
 <div id="panes" class="panes" data-view="split"><section id="editor" class="pane"><div class="panehead"><b>LaTeX 源码</b><span id="label" class="tag"></span></div><div class="source" id="source"></div></section>
 <section class="pane" id="preview"><div class="panehead"><b id="pdfLabel">原文 PDF</b><span>XeLaTeX · 第 1 页</span></div><div id="current" hidden></div><div class="paper"><img id="paper" alt="消融实验的排版预览"></div></section></div>
@@ -50,7 +51,7 @@ function render(){
  $('agent').disabled=draft||applied;$('channel').textContent=$('agent').value;
  const history=['等待写作指令','对比 MAE，按基线计算相对降幅。','核对 RMSE 的相对变化。','补充实验局限，避免声称结果显著。'];
  const info={
- idle:['等待开始','原稿 v1 · 选一个来源，点击「开始写作」。','ready','任务范围为表格后的新增段落。'],
+ idle:['等待开始','原稿 v1 · 选一个来源，点击上箭头。','ready','任务范围为表格后的新增段落。'],
  running:['正在起草 · 原文未变','可以暂停，或随时放弃本次草稿。',part?'draft.delta  ·  '+(step+1):step?'draft.append  #'+step:'draft.begin  @ v1',part?history[step+1]:step?history[step]:'读取表格，选定插入位置。'],
  paused:['已暂停 · 原文未变','已收到的草稿仍可查看。','paused','等待继续。'],
  ready:['草稿完成 · 原文未变','检查 16% 和 10% 的计算，再接受或放弃。','draft.finish  ·  3 / 3',history[3]],
@@ -60,7 +61,8 @@ function render(){
  undone:['已撤销修改','原稿 v1 · 已恢复。','reverted  ·  v1','已恢复接受前的版本。']
  }[state];
  ['status','hint','event','log'].forEach((k,i)=>$(k).textContent=info[i]);
- $('status').className=blocked?'warn':'';$('run').disabled=done||blocked||applied;$('run').textContent=active?'暂停':paused?'继续':'开始写作';
+ $('status').className=blocked?'warn':'';$('run').disabled=done||blocked||applied;$('run').textContent=active?'暂停':paused?'继续':'↑';
+ $('run').setAttribute('aria-label', $('run').title=active?'暂停':paused?'继续':'发送');
  $('accept').hidden=!done;$('discard').hidden=!(done||active||paused);$('conflict').hidden=!done;$('reset').hidden=!(blocked||applied);$('reset').textContent=applied?'撤销写入':'重置演示'
 }
 function tick(){
