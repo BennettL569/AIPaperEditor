@@ -130,6 +130,29 @@ import Testing
         #expect(try original.load(desk.path) == "外部修改")
     }
 
+    @Test func staleOrExcludedReferenceDoesNotBlockExport() async throws {
+        defer { clean() }
+        let desk = Desk(workspace: original)
+        desk.trusted = false
+        try original.write("projects/train.log", "EXCLUDED_PAYLOAD")
+        try original.write("research/ideas/03.md", "# 临时想法")
+        desk.refresh()
+        desk.reference("projects/train.log")
+        #expect(desk.context == "EXCLUDED_PAYLOAD")
+        desk.selecting = "research/ideas/03.md"
+        desk.answer = "临时想法的分析"
+        try FileManager.default.removeItem(at: original.file("research/ideas/03.md"))
+        desk.edit("未保存的编辑")
+        let prompt = desk.prompt
+        try await ProgressPackage.export(ProgressState(desk), from: original, to: archive)
+        #expect(try Data(contentsOf: archive).range(of: Data("EXCLUDED_PAYLOAD".utf8)) == nil)
+        desk.reload()
+        try await desk.importProgress(from: archive, to: target)
+        #expect(desk.ws.url == target && desk.source == "未保存的编辑" && desk.dirty && !desk.changed)
+        #expect(desk.prompt == prompt && desk.contextPath.isEmpty && desk.context.isEmpty)
+        #expect(desk.selecting.isEmpty && desk.answer.isEmpty)
+    }
+
     @Test func rejectUnsafeOrCorruptProgress() async throws {
         defer { clean() }
         let desk = Desk(workspace: original)

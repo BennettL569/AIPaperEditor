@@ -10,7 +10,8 @@ extension Route: Codable {}
 struct ProgressState: Codable, Equatable, Sendable {
     let entry, engine, path: String
     let base, source, seed, draft: String
-    let prompt, contextPath, context, selecting, answer, reply: String
+    let prompt, reply: String
+    private(set) var contextPath, context, selecting, answer: String
     let asking: Bool
     let area: Area
     let mode: Layout
@@ -39,6 +40,15 @@ struct ProgressState: Codable, Equatable, Sendable {
         page = desk.page
         showSidebar = desk.showSidebar
         showAgent = desk.showAgent
+    }
+
+    // A reference or selection whose file is not packaged (excluded or deleted since) is dropped
+    // with the text derived from it, so the export neither fails nor carries excluded content.
+    fileprivate func limited(to files: Set<String>) -> ProgressState {
+        var state = self
+        if !files.contains(contextPath) { state.contextPath = ""; state.context = "" }
+        if !selecting.isEmpty && !files.contains(selecting) { state.selecting = ""; state.answer = "" }
+        return state
     }
 }
 
@@ -175,7 +185,7 @@ struct ProgressPackage: Codable, Sendable {
             payload.append(data)
         }
         if let failure { throw failure }
-        let package = Self(format: identifier, version: 1, state: state, files: files)
+        let package = Self(format: identifier, version: 1, state: state.limited(to: Set(files.map(\.path))), files: files)
         try package.validate(payload: payload)
         var data = try JSONEncoder().encode(package)
         guard data.count <= headerLimit else { throw tooLarge }
