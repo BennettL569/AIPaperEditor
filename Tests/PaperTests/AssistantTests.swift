@@ -76,6 +76,26 @@ struct AssistantTests {
         #expect(desk.writing == nil)
     }
 
+    @Test func assistantVisibilitySurvivesAreaChanges() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let desk = Desk(workspace: Workspace(url: folder))
+        desk.trusted = false
+        #expect(desk.assistantPresented)
+        desk.area = .data
+        #expect(!desk.assistantPresented)
+        // The inspector collapses for another area and writes `false` back.
+        desk.assistantPresented = false
+        desk.area = .write
+        #expect(desk.showAgent && desk.assistantPresented)
+        // Closing it while writing is the user's choice and survives a round trip.
+        desk.assistantPresented = false
+        desk.area = .files
+        desk.area = .write
+        #expect(!desk.showAgent && !desk.assistantPresented)
+        desk.showAgent.toggle()
+        #expect(desk.assistantPresented)
+    }
+
     @Test func languageAndChapterSelection() throws {
         #expect(InterfaceLanguage.usesEnglish("system", preferred: "fr-FR"))
         #expect(!InterfaceLanguage.usesEnglish("system", preferred: "zh-Hans-CN"))

@@ -142,6 +142,13 @@ private struct PaperCommands: Commands {
 }
 
 extension Desk {
+    /// The inspector shows the assistant only while writing. Collapsing it for
+    /// another area must not overwrite the user's choice.
+    var assistantPresented: Bool {
+        get { area == .write && showAgent }
+        set { if area == .write { showAgent = newValue } }
+    }
+
     func toggleTerminal() {
         if terminalVisible { terminalVisible = false } else { shell() }
     }
@@ -180,16 +187,16 @@ struct Root: View {
                         Bottom(d: d).frame(minHeight: 145, idealHeight: 214, maxHeight: 275)
                     }
                 }
+                // Keep nested split views inside the detail column. At the edges AppKit
+                // extends them under the glass sidebar, inspector and unified toolbar.
+                .padding([.horizontal, .top], 1)
                 Divider().opacity(0.5)
                 status
             }
             .toolbar { tools }
         }
         .navigationSplitViewStyle(.balanced)
-        .inspector(isPresented: Binding(
-            get: { d.area == .write && d.showAgent },
-            set: { d.showAgent = $0 }
-        )) {
+        .inspector(isPresented: $d.assistantPresented) {
             AssistantView(d: d)
                 .inspectorColumnWidth(min: 276, ideal: 320, max: 380)
         }
@@ -243,14 +250,10 @@ struct Root: View {
             } label: { Label(tr("导出", "Export"), systemImage: "square.and.arrow.up") }
             .menuIndicator(.hidden).help(tr("导出论文或管理进度", "Export paper or manage progress"))
             if d.area == .write {
-                Button {
-                    d.showAgent.toggle()
-                } label: {
+                Toggle(isOn: $d.showAgent) {
                     Label(tr("AI 助手", "AI Assistant"), systemImage: "sidebar.right")
-                        .foregroundStyle(d.showAgent ? Color.pine : .primary)
                 }
                 .help(tr("显示或隐藏 AI 助手  ⌥⌘I", "Toggle AI assistant  ⌥⌘I"))
-                .accessibilityValue(d.showAgent ? tr("已显示", "Shown") : tr("已隐藏", "Hidden"))
             }
         }
     }

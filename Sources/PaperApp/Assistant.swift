@@ -257,7 +257,7 @@ struct AssistantView: View {
         }
 
         if #available(macOS 26, *) {
-            button.buttonStyle(.glassProminent).tint(Color.actionBlue)
+            button.buttonStyle(.glassProminent).buttonBorderShape(.circle).tint(Color.actionBlue)
         } else {
             button.buttonStyle(.plain)
                 .foregroundStyle(.white)
