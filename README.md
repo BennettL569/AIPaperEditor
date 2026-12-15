@@ -1,6 +1,6 @@
 # AIPaperEditor · macOS 原生论文工作台
 
-AIPaperEditor 0.2.1 将 LaTeX 编辑、连续 PDF 预览、研究资料和 AI 助手放在同一窗口。可从[私有仓库的版本页](https://github.com/BennettL569/AIPaperEditor/releases)查看发布记录，也可以按文末步骤构建，双击 `dist/AIPaperEditor.app` 启动。首次启动创建独立的示例工作区，打开「实验与分析」一章。示例数据均为虚构。模型调用默认关闭，无需登录即可试用。
+AIPaperEditor 0.2.2 将 LaTeX 编辑、连续 PDF 预览、研究资料和 AI 助手放在同一窗口。可从[私有仓库的版本页](https://github.com/BennettL569/AIPaperEditor/releases)查看发布记录，也可以按文末步骤构建，双击 `dist/AIPaperEditor.app` 启动。首次启动创建独立的示例工作区，打开「实验与分析」一章。示例数据均为虚构。模型调用默认关闭，无需登录即可试用。
 
 ## 常用操作
 
