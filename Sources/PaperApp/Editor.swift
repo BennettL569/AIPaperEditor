@@ -215,7 +215,10 @@ final class NumberedSource: NSTextView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        // NSTextView can leave the drawing context clipped to the text container.
+        NSGraphicsContext.saveGraphicsState()
         super.draw(dirtyRect)
+        NSGraphicsContext.restoreGraphicsState()
         guard let layoutManager, let textContainer else { return }
         let origin = textContainerOrigin
         let band = NSRect(x: 0, y: dirtyRect.minY - origin.y, width: bounds.width, height: dirtyRect.height)
