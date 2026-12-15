@@ -3,7 +3,6 @@ import SwiftUI
 struct AssistantView: View {
     @Bindable var d: Desk
     @FocusState private var focused: Bool
-    @Environment(\.accessibilityReduceTransparency) private var opaque
 
     private var allowsQuestions: Bool { d.route == .api || d.route == .offline }
     private var question: Bool { allowsQuestions && d.asking }
@@ -20,15 +19,14 @@ struct AssistantView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 7) {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(LinearGradient(colors: [.cyan, .pine, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
-                Text(tr("AI 助手", "AI Assistant")).font(.headline)
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles").foregroundStyle(Color.pine)
+                Text(tr("AI 助手", "AI Assistant")).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 IconAction("slider.horizontal.3", tr("管理 API 配置", "Manage API profiles")) { d.sheet = .apiSettings }
             }
-            .padding(.horizontal, 15).frame(height: 38)
-            Divider()
+            .padding(.horizontal, 17).frame(height: 48)
+            .overlay(alignment: .bottom) { Divider().opacity(0.5) }
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
                     source
@@ -51,13 +49,9 @@ struct AssistantView: View {
             .scrollBounceBehavior(.basedOnSize)
             if d.inProgress { controls } else { composer }
         }
-        .background {
-            Color.panel.opacity(opaque ? 1 : 0.65)
-            if !opaque {
-                LinearGradient(colors: [.clear, .pine.opacity(0.035), .indigo.opacity(0.075)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-            }
-        }
+        // The system inspector supplies its adaptive translucent material.
+        // Keep this content clear so it is not covered by a custom panel color.
+        .background(.clear)
     }
 
     private var source: some View {
@@ -237,15 +231,10 @@ struct AssistantView: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    Button { submit() } label: {
-                        Image(systemName: "arrow.up")
-                            .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 33, height: 33).background(Color.actionBlue.gradient, in: Circle())
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain).disabled(!canSubmit).opacity(canSubmit ? 1 : 0.45)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .accessibilityLabel(tr("发送", "Send")).help(tr("发送  ⌘↩", "Send  ⌘↩"))
+                    sendButton
+                        .disabled(!canSubmit)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .accessibilityLabel(tr("发送", "Send")).help(tr("发送  ⌘↩", "Send  ⌘↩"))
                 }
             }
             .padding(12)
@@ -257,6 +246,24 @@ struct AssistantView: View {
             }
         }
         .padding(13)
+    }
+
+    @ViewBuilder private var sendButton: some View {
+        let button = Button(action: submit) {
+            Image(systemName: "arrow.up")
+                .font(.system(size: 16, weight: .semibold))
+                .frame(width: 32, height: 32)
+                .contentShape(Circle())
+        }
+
+        if #available(macOS 26, *) {
+            button.buttonStyle(.glassProminent).tint(Color.actionBlue)
+        } else {
+            button.buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .background(Color.actionBlue, in: Circle())
+                .opacity(canSubmit ? 1 : 0.4)
+        }
     }
 
     private var referenceMenu: some View {

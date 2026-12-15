@@ -94,7 +94,7 @@ struct Library:View {
                     if d.area == .idea {d.noteName = "";d.noteText = "";d.sheet = .note}
                     else {d.pickImport(template:false)}
                 }label:{Label(d.area == .idea ? tr("新增创新点", "New Idea"):tr("导入文件", "Import Files"),systemImage:"plus.circle")}.buttonStyle(.plain).foregroundStyle(Color.pine).padding(8)
-            }.padding(17).frame(width:226).background(Color.panel.opacity(0.58))
+            }.padding(17).frame(width:226).background(.thinMaterial)
             Divider()
             if let file = d.activeMaterial {
                 ScrollView {

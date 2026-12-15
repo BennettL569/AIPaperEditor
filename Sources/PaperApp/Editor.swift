@@ -10,11 +10,12 @@ struct Writer: View {
         VStack(spacing: 0) {
             if d.changed || d.dirty { changes }
             HSplitView {
-                if d.mode != .preview { source.frame(minWidth: 220, maxWidth: .infinity) }
-                if d.mode != .source { preview.frame(minWidth: 224, maxWidth: .infinity) }
+                if d.mode != .preview { source.frame(minWidth: 220, maxWidth: .infinity).padding(7) }
+                if d.mode != .source { preview.frame(minWidth: 224, maxWidth: .infinity).padding(7) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var changes: some View {
@@ -57,6 +58,10 @@ struct Writer: View {
             CodePane(d: d).id(d.ws.file(d.path))
         }
         .background(Color.paper)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .stroke(Color.primary.opacity(0.08), lineWidth: 0.75))
+        .shadow(color: .black.opacity(0.045), radius: 7, y: 2)
     }
 
     private var preview: some View {
@@ -74,7 +79,7 @@ struct Writer: View {
                     PagePicker(page: $d.page, count: pdf.pageCount)
                 }
             }
-            .font(.callout).padding(.horizontal, 14).frame(height: 38).background(Color.paper)
+            .font(.callout).padding(.horizontal, 14).frame(height: 38).background(.thinMaterial)
             Divider()
             if d.buildError || !d.trusted {
                 Button {
@@ -105,7 +110,11 @@ struct Writer: View {
                 .frame(maxHeight: .infinity)
             }
         }
-        .background(Color.panel)
+        .background(Color(nsColor: .underPageBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .stroke(Color.primary.opacity(0.08), lineWidth: 0.75))
+        .shadow(color: .black.opacity(0.045), radius: 7, y: 2)
     }
 
     private var zoomControls: some View {

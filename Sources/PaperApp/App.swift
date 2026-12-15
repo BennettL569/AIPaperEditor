@@ -1,17 +1,82 @@
 import SwiftUI
 import Combine
 
-@MainActor final class CloseGuard: NSObject, NSApplicationDelegate {
+@MainActor final class CloseGuard: NSObject, NSApplicationDelegate, NSWindowDelegate {
     weak var desk: Desk?
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    private weak var window: NSWindow?
+    nonisolated(unsafe) private weak var originalDelegate: (any NSWindowDelegate)?
+    private var closeApproved = false
+    var confirmation: (() -> Bool)?
+
+    func install(in window: NSWindow) {
+        guard self.window !== window || window.delegate !== self else { return }
+        self.window = window
+        if window.delegate !== self {
+            originalDelegate = window.delegate
+            window.delegate = self
+        }
+    }
+
+    // Preserve SwiftUI's window delegate instead of disconnecting its lifecycle.
+    nonisolated override func responds(to selector: Selector!) -> Bool {
+        originalDelegate?.responds(to: selector) == true || super.responds(to: selector)
+    }
+
+    nonisolated override func forwardingTarget(for selector: Selector!) -> Any? {
+        if let originalDelegate, originalDelegate.responds(to: selector) { return originalDelegate }
+        return super.forwardingTarget(for: selector)
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if originalDelegate?.windowShouldClose?(sender) == false { return false }
+        guard approveClose() else { return false }
+        closeApproved = true
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Closing one of several windows must not approve a later, separate quit.
+        if sender.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+            closeApproved = false
+            return false
+        }
+        return true
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if let desk, (desk.dirty || desk.inProgress || !desk.terminals.isEmpty),
-           !desk.confirm(tr("退出 AIPaperEditor？", "Quit AIPaperEditor?"),
-                         tr("未保存的编辑、草稿和正在运行的终端将关闭。", "Unsaved edits, drafts and terminal sessions will be lost."),
-                         tr("退出", "Quit")) { return .terminateCancel }
+        guard closeApproved || approveClose() else { return .terminateCancel }
+        closeApproved = true
         desk?.endInbox()
         desk?.terminals.forEach { $0.view.terminate() }
         return .terminateNow
+    }
+
+    private func approveClose() -> Bool {
+        guard let desk, desk.dirty || desk.inProgress || !desk.terminals.isEmpty else { return true }
+        if let confirmation { return confirmation() }
+        return desk.confirm(tr("关闭并退出 AIPaperEditor？", "Close and Quit AIPaperEditor?"),
+                            tr("未保存的编辑、草稿和正在运行的终端将关闭。取消后会返回原窗口，不会丢失当前内容。",
+                               "Unsaved edits, drafts and terminal sessions will be lost. Cancel returns to your unchanged window."),
+                            tr("关闭并退出", "Close and Quit"))
+    }
+}
+
+private struct WindowAccessor: NSViewRepresentable {
+    let closeGuard: CloseGuard?
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        install(view)
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) { install(view) }
+
+    private func install(_ view: NSView) {
+        guard let closeGuard else { return }
+        Task { @MainActor [weak view] in
+            if let window = view?.window { closeGuard.install(in: window) }
+        }
     }
 }
 
@@ -23,7 +88,7 @@ import Combine
 
     var body: some Scene {
         Window("AIPaperEditor", id: "paper") {
-            Root(d: desk)
+            Root(d: desk, closeGuard: guardDelegate)
                 .frame(minWidth: 1050, minHeight: 650)
                 .tint(Color.pine)
                 .environment(\.locale, Locale(identifier: InterfaceLanguage.shared.english ? "en" : "zh-Hans"))
@@ -93,7 +158,7 @@ extension Desk {
 
 struct Root: View {
     @Bindable var d: Desk
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var closeGuard: CloseGuard?
     private let tick = Timer.publish(every: 0.18, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -106,18 +171,8 @@ struct Root: View {
         } detail: {
             VStack(spacing: 0) {
                 VSplitView {
-                    HStack(spacing: 0) {
-                        if d.area == .write {
-                            Writer(d: d)
-                            if d.showAgent {
-                                Divider()
-                                AssistantView(d: d)
-                                    .frame(minWidth: 262, idealWidth: 294, maxWidth: 324)
-                                    .transition(.move(edge: .trailing).combined(with: .opacity))
-                            }
-                        } else {
-                            Library(d: d)
-                        }
+                    Group {
+                        if d.area == .write { Writer(d: d) } else { Library(d: d) }
                     }
                     .frame(minHeight: 326, maxHeight: .infinity)
                     .clipped()
@@ -125,13 +180,20 @@ struct Root: View {
                         Bottom(d: d).frame(minHeight: 145, idealHeight: 214, maxHeight: 275)
                     }
                 }
-                Divider()
+                Divider().opacity(0.5)
                 status
             }
-            .background(Color.paper)
             .toolbar { tools }
         }
         .navigationSplitViewStyle(.balanced)
+        .inspector(isPresented: Binding(
+            get: { d.area == .write && d.showAgent },
+            set: { d.showAgent = $0 }
+        )) {
+            AssistantView(d: d)
+                .inspectorColumnWidth(min: 276, ideal: 320, max: 380)
+        }
+        .background(WindowAccessor(closeGuard: closeGuard))
         .onReceive(tick) { _ in d.pulse() }
         .sheet(item: $d.sheet) { panel in
             if panel == .settings || panel == .apiSettings {
@@ -182,12 +244,13 @@ struct Root: View {
             .menuIndicator(.hidden).help(tr("导出论文或管理进度", "Export paper or manage progress"))
             if d.area == .write {
                 Button {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { d.showAgent.toggle() }
+                    d.showAgent.toggle()
                 } label: {
                     Label(tr("AI 助手", "AI Assistant"), systemImage: "sidebar.right")
                         .foregroundStyle(d.showAgent ? Color.pine : .primary)
                 }
                 .help(tr("显示或隐藏 AI 助手  ⌥⌘I", "Toggle AI assistant  ⌥⌘I"))
+                .accessibilityValue(d.showAgent ? tr("已显示", "Shown") : tr("已隐藏", "Hidden"))
             }
         }
     }
@@ -219,6 +282,6 @@ struct Root: View {
             }.buttonStyle(.plain)
         }
         .font(.system(size: 12)).foregroundStyle(Color.captionInk).lineLimit(1)
-        .padding(.horizontal, 17).frame(height: 32).background(Color.panel.opacity(0.65))
+        .padding(.horizontal, 17).frame(height: 32).background(.bar)
     }
 }

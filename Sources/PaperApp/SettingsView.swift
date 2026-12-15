@@ -35,9 +35,10 @@ struct SettingsView: View {
             if let editing {
                 APIConfigurationEditor(settings: settings, initial: editing) { self.editing = nil }
             } else {
-                HStack(spacing: 0) {
+                NavigationSplitView {
                     categorySidebar
-                    Divider()
+                        .navigationSplitViewColumnWidth(min: 164, ideal: 178, max: 198)
+                } detail: {
                     VStack(spacing: 0) {
                         detailHeader
                         Divider()
@@ -51,12 +52,12 @@ struct SettingsView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(nsColor: .underPageBackgroundColor))
                 }
+                .navigationSplitViewStyle(.balanced)
             }
         }
-        .frame(width: 680, height: 520)
-        .background(Color(nsColor: .underPageBackgroundColor))
+        .frame(width: 724, height: 544)
+        .background(.regularMaterial)
         .tint(Color.pine)
         .disabled(settings.busy)
         .interactiveDismissDisabled(settings.busy || editing != nil)
@@ -114,8 +115,7 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .scrollDisabled(true)
         }
-        .frame(width: 164)
-        .background(Color.panel)
+        .frame(maxHeight: .infinity)
     }
 
     private var detailHeader: some View {
@@ -207,11 +207,12 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.horizontal, 14)
-                    .background(Color(nsColor: .controlBackgroundColor),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.primary.opacity(contrast == .increased ? 0.45 : 0.08),
+                    .background(.regularMaterial,
+                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(Color.primary.opacity(contrast == .increased ? 0.45 : 0.10),
                                 lineWidth: contrast == .increased ? 1 : 0.75))
+                    .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
                 }
                 Text(tr("每次发送前都会请你核对内容。终端独立登录，应用不会把密钥传给终端。",
                         "Review each request before sending. The terminal uses its own credentials."))

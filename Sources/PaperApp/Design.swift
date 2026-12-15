@@ -68,6 +68,22 @@ extension Color {
     static let actionBlue = Color(red: 0.078, green: 0.365, blue: 0.757)
 }
 
+@available(macOS 26, *)
+private struct GlassSurface: NSViewRepresentable {
+    let radius: CGFloat
+
+    func makeNSView(context: Context) -> NSGlassEffectView {
+        let view = NSGlassEffectView()
+        view.style = .regular
+        view.cornerRadius = radius
+        return view
+    }
+
+    func updateNSView(_ view: NSGlassEffectView, context: Context) {
+        view.cornerRadius = radius
+    }
+}
+
 private struct FloatingSurface: ViewModifier {
     let radius: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var opaque
@@ -76,13 +92,15 @@ private struct FloatingSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if opaque || contrast == .increased {
-            content.background(Color.paper, in: shape).overlay(shape.stroke(.secondary))
+            content.background(Color(nsColor: .controlBackgroundColor), in: shape)
+                .overlay(shape.stroke(.secondary))
         } else if #available(macOS 26, *) {
-            content.glassEffect(.regular, in: shape)
+            content.background(GlassSurface(radius: radius))
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
         } else {
             content.background(.regularMaterial, in: shape)
-                .overlay(shape.stroke(.primary.opacity(0.10), lineWidth: 0.75))
-                .shadow(color: .black.opacity(0.07), radius: 6, y: 2)
+                .overlay(shape.stroke(.primary.opacity(0.12), lineWidth: 0.75))
+                .shadow(color: .black.opacity(0.10), radius: 10, y: 3)
         }
     }
 }
