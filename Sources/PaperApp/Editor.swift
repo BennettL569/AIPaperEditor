@@ -5,17 +5,60 @@ import SwiftTerm
 struct Writer: View {
     @Bindable var d: Desk
     @State private var reader = PDFReader()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
+            documentHeader
             if d.changed || d.dirty { changes }
-            HSplitView {
-                if d.mode != .preview { source.frame(minWidth: 220, maxWidth: .infinity).padding(7) }
-                if d.mode != .source { preview.frame(minWidth: 224, maxWidth: .infinity).padding(7) }
-            }
+            editorPanes
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(AmbientBackground())
+    }
+
+    private var documentHeader: some View {
+        HStack(alignment: .center, spacing: 18) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(d.path.uppercased())
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .tracking(0.45)
+                    .foregroundStyle(Color.captionInk)
+                    .lineLimit(1).truncationMode(.middle)
+                Text(Document(path: d.path, body: d.body).title)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(Color.ink)
+                    .lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: 12)
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(d.changed ? Color.orange : d.dirty ? Color.pine : Color.success)
+                    .frame(width: 5, height: 5)
+                Text(d.changed ? tr("等待处理外部修改", "External changes") : d.dirty ? tr("尚未保存", "Unsaved") : tr("文稿已保存", "Saved"))
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(Color.captionInk)
+        }
+        .padding(.horizontal, 22)
+        .frame(height: 70)
+        .background(Color.paper.opacity(0.40))
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    @ViewBuilder private var editorPanes: some View {
+        GeometryReader { proxy in
+            if d.mode == .split && proxy.size.width < 600 {
+                source.padding(10)
+            } else {
+                HSplitView {
+                    if d.mode != .preview { source.frame(minWidth: 220, maxWidth: .infinity).padding(10) }
+                    if d.mode != .source { preview.frame(minWidth: 224, maxWidth: .infinity).padding(10) }
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : Motion.page, value: d.mode)
     }
 
     private var changes: some View {
@@ -23,7 +66,7 @@ struct Writer: View {
             Image(systemName: d.changed ? "exclamationmark.triangle.fill" : "pencil")
                 .foregroundStyle(d.changed ? Color.orange : .pine)
             Text(d.changed ? tr("文件已在外部修改，已暂停写入", "File changed on disk. Saving is paused.")
-                 : tr("源码未保存", "Unsaved changes"))
+                 : tr("有未保存的修改", "Unsaved changes"))
             Spacer()
             if d.changed { Button(tr("复制当前内容", "Copy Current Text")) { d.copy(d.body) } }
             Button(tr("重新载入", "Reload")) {
@@ -35,41 +78,46 @@ struct Writer: View {
                 Button(tr("保存", "Save")) { d.save() }.disabled(d.inProgress)
             }
         }
-        .font(.callout).padding(.horizontal, 14).padding(.vertical, 7)
-        .background((d.changed ? Color.orange : .pine).opacity(0.08))
+        .font(.system(size: 12)).padding(.horizontal, 18).padding(.vertical, 9)
+        .background(Color.selection)
+        .overlay(alignment: .bottom) { Hairline() }
     }
 
     private var source: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "chevron.left.forwardslash.chevron.right")
-                    .foregroundStyle(Color.pine).accessibilityHidden(true)
-                Text(d.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).help(d.path)
+            HStack(spacing: 9) {
+                Text("SOURCE")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .tracking(0.7)
+                    .foregroundStyle(Color.captionInk)
+                Text(d.name).font(.system(size: 11, weight: .medium)).foregroundStyle(Color.ink)
+                    .lineLimit(1).truncationMode(.middle).help(d.path)
                 Spacer(minLength: 0)
                 if d.inProgress && d.flow != "ask" {
-                    Text(tr("草稿 +\(d.draft.count)", "Draft +\(d.draft.count)"))
-                        .monospacedDigit().foregroundStyle(Color.pine)
+                    Label(tr("+\(d.draft.count)", "+\(d.draft.count)"), systemImage: "plus")
+                        .foregroundStyle(Color.pine)
                 } else {
-                    Text("LaTeX").foregroundStyle(.secondary)
+                    Text("LaTeX").foregroundStyle(Color.captionInk)
                 }
             }
-            .font(.callout).padding(.horizontal, 14).frame(height: 38)
-            Divider()
+            .font(.system(size: 10)).padding(.horizontal, 16).frame(height: 38)
+            .background(Color.paper.opacity(0.34))
+            .overlay(alignment: .bottom) { Hairline() }
             CodePane(d: d).id(d.ws.file(d.path))
         }
-        .background(Color.paper)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .stroke(Color.primary.opacity(0.08), lineWidth: 0.75))
-        .shadow(color: .black.opacity(0.045), radius: 7, y: 2)
+        .frosted(14)
+        .writingGlow(isActive: d.writingGlowActive)
     }
 
     private var preview: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "doc.richtext").foregroundStyle(Color.pine).accessibilityHidden(true)
-                Text(d.draft.isEmpty ? tr("PDF 预览", "PDF Preview") : tr("草稿 PDF", "Draft PDF"))
-                    .fontWeight(.medium).lineLimit(1)
+            HStack(spacing: 9) {
+                Text("OUTPUT")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .tracking(0.7)
+                    .foregroundStyle(Color.captionInk)
+                Text(d.draft.isEmpty ? tr("排版预览", "Preview") : tr("草稿预览", "Draft Preview"))
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(Color.ink).lineLimit(1)
                 if d.compiling {
                     ProgressView().controlSize(.small)
                         .accessibilityLabel(tr("正在排版", "Typesetting"))
@@ -79,8 +127,9 @@ struct Writer: View {
                     PagePicker(page: $d.page, count: pdf.pageCount)
                 }
             }
-            .font(.callout).padding(.horizontal, 14).frame(height: 38).background(.thinMaterial)
-            Divider()
+            .font(.system(size: 10)).padding(.horizontal, 16).frame(height: 38)
+            .background(Color.canvas.opacity(0.30))
+            .overlay(alignment: .bottom) { Hairline() }
             if d.buildError || !d.trusted {
                 Button {
                     if d.trusted { d.sheet = .log } else { d.requestBuild() }
@@ -96,8 +145,8 @@ struct Writer: View {
             if d.mode == .preview, !d.draft.isEmpty {
                 Text(String(d.draft.suffix(300)))
                     .font(.callout).lineLimit(3, reservesSpace: true).truncationMode(.head)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
-                    .background(Color.pine.opacity(0.08)).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                    .background(Color.selection).textSelection(.enabled)
             }
             if let pdf = d.pdf, pdf.pageCount > 0 {
                 PDFCanvas(pdf: pdf, desk: d, reader: reader)
@@ -110,29 +159,26 @@ struct Writer: View {
                 .frame(maxHeight: .infinity)
             }
         }
-        .background(Color(nsColor: .underPageBackgroundColor))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .stroke(Color.primary.opacity(0.08), lineWidth: 0.75))
-        .shadow(color: .black.opacity(0.045), radius: 7, y: 2)
+        .frosted(14)
+        .writingGlow(isActive: d.writingGlowActive)
     }
 
     private var zoomControls: some View {
         HStack(spacing: 1) {
             IconAction("minus", tr("缩小", "Zoom Out")) { reader.zoomOut() }
                 .keyboardShortcut("-")
-            Text("\(reader.percent)%").font(.callout.monospacedDigit())
-                .frame(minWidth: 42).accessibilityLabel(tr("缩放 \(reader.percent)%", "Zoom \(reader.percent)%"))
+            Text("\(reader.percent)%").font(.system(size: 11).monospacedDigit())
+                .frame(minWidth: 40).accessibilityLabel(tr("缩放 \(reader.percent)%", "Zoom \(reader.percent)%"))
             IconAction("plus", tr("放大", "Zoom In")) { reader.zoomIn() }
                 .keyboardShortcut("=")
-            Divider().frame(height: 16).padding(.horizontal, 4)
+            Divider().frame(height: 14).padding(.horizontal, 3)
             IconAction("arrow.left.and.right", tr("适合宽度", "Fit Width"), reader.fitsWidth) {
                 reader.fitWidth()
             }
             .accessibilityAddTraits(reader.fitsWidth ? .isSelected : [])
             .keyboardShortcut("0")
         }
-        .padding(.horizontal, 5).padding(.vertical, 3).frosted(18)
+        .padding(.horizontal, 4).padding(.vertical, 2).frosted(9)
     }
 }
 
@@ -280,7 +326,7 @@ struct CodePane: NSViewRepresentable {
                 let start = text.character(at: match.range.location)
                 let c =
                     start == 37
-                    ? NSColor(Color.captionInk) : start == 36 ? NSColor(Color.pine) : NSColor.systemPurple
+                    ? NSColor(Color.captionInk) : start == 36 ? NSColor(Color.success) : NSColor(Color.pine)
                 storage.addAttribute(.foregroundColor, value: c, range: match.range)
             }
             if draftMode {
@@ -390,8 +436,8 @@ struct Bottom: View {
                     .buttonStyle(.borderless)
                 IconAction("xmark", tr("隐藏终端", "Hide Terminal")) { d.terminalVisible = false }
             }
-            .font(.callout).padding(.horizontal, 12).frame(height: 39).background(Color.panel)
-            Divider()
+            .font(.system(size: 12)).padding(.horizontal, 14).frame(height: 39).background(Color.panel)
+            Hairline()
             if d.showReplay {
                 ScrollView {
                     Text(d.console).font(.system(.body, design: .monospaced))
@@ -403,7 +449,7 @@ struct Bottom: View {
                 TerminalCanvas(shell: shell).id(shell.id).padding(8)
             }
         }
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(Color.paper)
     }
 
     private var tabs: some View {
@@ -427,15 +473,15 @@ struct Bottom: View {
                             .help(tr("关闭终端", "Close Terminal"))
                         }
                         .padding(.leading, 10).padding(.trailing, 3)
-                        .foregroundStyle(selected ? Color.pine : .captionInk)
-                        .background(selected ? Color.paper : .clear, in: Capsule())
+                        .foregroundStyle(selected ? Color.ink : Color.captionInk)
+                        .background(selected ? Color.raised : .clear, in: RoundedRectangle(cornerRadius: 5))
                         .id(index)
                     }
                     if !d.console.isEmpty {
                         Button(tr("离线回放", "Offline Replay")) { d.showReplay = true }
                             .frame(minHeight: 26).padding(.horizontal, 10)
-                            .foregroundStyle(d.showReplay ? Color.pine : .captionInk)
-                            .background(d.showReplay ? Color.paper : .clear, in: Capsule())
+                            .foregroundStyle(d.showReplay ? Color.ink : Color.captionInk)
+                            .background(d.showReplay ? Color.raised : .clear, in: RoundedRectangle(cornerRadius: 5))
                             .accessibilityAddTraits(d.showReplay ? .isSelected : [])
                             .id(-1)
                     }

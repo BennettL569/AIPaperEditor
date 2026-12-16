@@ -88,6 +88,24 @@ private final class WindowDelegate: NSObject, NSWindowDelegate {
         window.close()
     }
 
+    @Test func knowledgeWorkRequiresCloseConfirmation() {
+        let (desk, window, closeGuard) = makeWindow()
+        defer { try? FileManager.default.removeItem(at: desk.ws.url) }
+        desk.knowledgeBusy = true
+        var confirmations = 0
+        closeGuard.confirmation = { confirmations += 1; return false }
+        closeGuard.install(in: window)
+        window.orderFront(nil)
+
+        #expect(closeGuard.applicationShouldTerminate(NSApp) == .terminateCancel)
+        #expect(window.isVisible && confirmations == 1)
+        desk.knowledgeBusy = false
+        desk.knowledgePreparing = true
+        #expect(closeGuard.applicationShouldTerminate(NSApp) == .terminateCancel)
+        #expect(confirmations == 2)
+        window.close()
+    }
+
     @Test func swiftUIWindowDelegateRemainsConnected() {
         let (desk, window, closeGuard) = makeWindow()
         defer { try? FileManager.default.removeItem(at: desk.ws.url) }

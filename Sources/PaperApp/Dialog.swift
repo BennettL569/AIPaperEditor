@@ -17,10 +17,10 @@ struct Dialog:View {
     var body:some View {
         VStack(alignment:.leading,spacing:17) {
             HStack{
-                Text(title).font(.title2.bold()); Spacer()
+                Text(title).font(.system(size: 22, weight: .medium)); Spacer()
                 IconAction("xmark.circle.fill",tr("关闭", "Close")){dismiss()}.keyboardShortcut(.cancelAction)
             }
-            Divider()
+            Hairline()
             switch panel {
             case .settings, .apiSettings: EmptyView()
             case .export: export
@@ -28,17 +28,19 @@ struct Dialog:View {
             case .api:
                 Text("\(d.profile.model) · \(d.profile.url?.host ?? "")").font(.headline)
                 Text(tr("下方文字会发往所选服务，可能产生费用。请先移除敏感内容。", "This text will go to the selected service and may incur charges. Remove sensitive information first.")).foregroundStyle(.secondary)
-                TextEditor(text:$d.pending).scrollContentBackground(.hidden).font(.system(size:13,design:.monospaced)).frame(height:255).padding(10).background(Color.panel,in:RoundedRectangle(cornerRadius:10))
+                TextEditor(text:$d.pending).scrollContentBackground(.hidden).font(.system(size:13,design:.monospaced)).frame(height:255).padding(10).background(Color.canvas,in:RoundedRectangle(cornerRadius:10))
                 HStack {Spacer();Button(tr("取消", "Cancel")){dismiss()};Button(tr("确认发送", "Confirm and Send")){d.approveAPI()}.buttonStyle(Primary()).disabled(d.pending.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)}
             case .note:
                 TextField(tr("标题", "Title"),text:$d.noteName).textFieldStyle(.roundedBorder)
-                TextEditor(text:$d.noteText).scrollContentBackground(.hidden).frame(height:220).padding(10).background(Color.panel,in:RoundedRectangle(cornerRadius:9))
+                TextEditor(text:$d.noteText).scrollContentBackground(.hidden).frame(height:220).padding(10).background(Color.canvas,in:RoundedRectangle(cornerRadius:9))
                 HStack {Spacer();Button(tr("保存为 Markdown", "Save as Markdown")){d.saveNote()}.buttonStyle(Primary()).disabled(d.noteName.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)}
             case .log:
                 Text(d.entry+" · "+d.engine).foregroundStyle(.secondary)
                 ScrollView {Text(d.compileLog.isEmpty ? tr("暂无日志", "No log available"):d.compileLog).textSelection(.enabled).font(.system(size:12,design:.monospaced)).frame(maxWidth:.infinity,alignment:.leading)}.frame(height:370)
             }
-        }.padding(25).frame(width:panel == .log ? 695:540).tint(Color.pine)
+        }
+        .padding(25).frame(width:panel == .log ? 695:540)
+        .background(Color.paper).tint(Color.pine)
     }
     var policies:some View {
         HStack(spacing:18){
@@ -49,7 +51,7 @@ struct Dialog:View {
     var task:some View {
         VStack(alignment:.leading,spacing:14){
             Text(tr("在本机终端中自行启动已安装的 codex 或 claude，核对工作区、权限和费用后，手动粘贴以下任务。", "Start codex or claude in the local terminal. Check the workspace, permissions and costs, then paste this task.")).lineSpacing(3)
-            TextEditor(text:$d.promptCopy).scrollContentBackground(.hidden).frame(height:128).padding(10).background(Color.panel,in:RoundedRectangle(cornerRadius:10))
+            TextEditor(text:$d.promptCopy).scrollContentBackground(.hidden).frame(height:128).padding(10).background(Color.canvas,in:RoundedRectangle(cornerRadius:10))
             if d.area == .write {
                 Text(tr("命令示例", "Example")).font(.headline)
                 Text(tr("paper-draft '这是待审阅的一句正文。'\npaper-draft --finish", "paper-draft 'A sentence for review.'\npaper-draft --finish")).font(.system(size:13,design:.monospaced)).textSelection(.enabled)

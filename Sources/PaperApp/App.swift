@@ -52,11 +52,11 @@ import Combine
     }
 
     private func approveClose() -> Bool {
-        guard let desk, desk.dirty || desk.inProgress || !desk.terminals.isEmpty else { return true }
+        guard let desk, desk.dirty || desk.inProgress || desk.knowledgeBusy || desk.knowledgePreparing || !desk.terminals.isEmpty else { return true }
         if let confirmation { return confirmation() }
         return desk.confirm(tr("关闭并退出 AIPaperEditor？", "Close and Quit AIPaperEditor?"),
-                            tr("未保存的编辑、草稿和正在运行的终端将关闭。取消后会返回原窗口，不会丢失当前内容。",
-                               "Unsaved edits, drafts and terminal sessions will be lost. Cancel returns to your unchanged window."),
+                            tr("未保存的编辑、草稿、知识库操作和正在运行的终端将关闭。取消后会返回原窗口，不会丢失当前内容。",
+                               "Unsaved edits, drafts, knowledge operations and terminal sessions will be lost. Cancel returns to your unchanged window."),
                             tr("关闭并退出", "Close and Quit"))
     }
 }
@@ -174,23 +174,25 @@ struct Root: View {
             set: { d.showSidebar = $0 != .detailOnly }
         )) {
             Side(d: d)
-                .navigationSplitViewColumnWidth(min: 182, ideal: 214, max: 268)
+                .navigationSplitViewColumnWidth(min: 204, ideal: 224, max: 258)
         } detail: {
             VStack(spacing: 0) {
                 VSplitView {
                     Group {
-                        if d.area == .write { Writer(d: d) } else { Library(d: d) }
+                        if d.area == .write { Writer(d: d) }
+                        else if d.area == .knowledge { KnowledgeBaseView(d: d) }
+                        else { Library(d: d) }
                     }
-                    .frame(minHeight: 326, maxHeight: .infinity)
+                    .frame(minHeight: d.area == .knowledge ? 300 : 326, maxHeight: .infinity)
                     .clipped()
                     if d.terminalVisible {
                         Bottom(d: d).frame(minHeight: 145, idealHeight: 214, maxHeight: 275)
                     }
                 }
-                // Keep nested split views inside the detail column. At the edges AppKit
-                // extends them under the glass sidebar, inspector and unified toolbar.
+                // A minimal inset keeps AppKit's nested split views inside the
+                // detail column instead of extending beneath the sidebar and inspector.
                 .padding([.horizontal, .top], 1)
-                Divider().opacity(0.5)
+                Hairline()
                 status
             }
             .toolbar { tools }
@@ -198,7 +200,7 @@ struct Root: View {
         .navigationSplitViewStyle(.balanced)
         .inspector(isPresented: $d.assistantPresented) {
             AssistantView(d: d)
-                .inspectorColumnWidth(min: 276, ideal: 320, max: 380)
+                .inspectorColumnWidth(min: 288, ideal: 324, max: 380)
         }
         .background(WindowAccessor(closeGuard: closeGuard))
         .onReceive(tick) { _ in d.pulse() }
@@ -215,24 +217,22 @@ struct Root: View {
     }
 
     @ToolbarContentBuilder private var tools: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            HStack(spacing: 7) {
-                Text(d.area == .write ? d.title : d.area.title).font(.headline)
-                    .lineLimit(1).truncationMode(.middle).frame(maxWidth: 208, alignment: .leading)
-                if d.dirty { Circle().fill(.orange).frame(width: 7, height: 7).help(tr("未保存", "Unsaved")) }
+        if d.area != .write {
+            ToolbarItem(placement: .navigation) {
+                Text(d.area.title).font(.system(size: 13, weight: .medium))
+                    .lineLimit(1).truncationMode(.middle).frame(maxWidth: 180, alignment: .leading)
             }
         }
         if d.area == .write {
             ToolbarItem(placement: .principal) {
-                Picker(tr("视图", "View"), selection: $d.mode) {
-                    Text(tr("源码", "Source")).tag(Layout.source)
-                    Text(tr("分栏", "Split")).tag(Layout.split)
-                    Text(tr("预览", "Preview")).tag(Layout.preview)
-                }
-                .labelsHidden().pickerStyle(.segmented).fixedSize()
+                WritingModePicker(selection: $d.mode)
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                Button(tr("编译", "Compile"), systemImage: "play.fill") { d.requestBuild() }
+                Button { d.requestBuild() } label: {
+                    Label(tr("编译", "Compile"), systemImage: "play.fill")
+                        .labelStyle(.titleAndIcon)
+                }
+                    .buttonStyle(Primary(compact: true, flowing: true))
                     .help(tr("重新编译  ⌘B", "Compile  ⌘B"))
                 Button(tr("保存", "Save"), systemImage: "square.and.arrow.down") { d.save() }
                     .help(tr("保存  ⌘S", "Save  ⌘S")).disabled(d.inProgress)
@@ -284,7 +284,7 @@ struct Root: View {
                 Label(tr("在 Finder 中打开", "Show in Finder"), systemImage: "folder")
             }.buttonStyle(.plain)
         }
-        .font(.system(size: 12)).foregroundStyle(Color.captionInk).lineLimit(1)
-        .padding(.horizontal, 17).frame(height: 32).background(.bar)
+        .font(.system(size: 10)).foregroundStyle(Color.captionInk).lineLimit(1)
+        .padding(.horizontal, 16).frame(height: 27).background(Color.paper)
     }
 }

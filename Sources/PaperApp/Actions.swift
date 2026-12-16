@@ -5,12 +5,14 @@ import SwiftTerm
 @MainActor final class Shell: Identifiable {
     let id = UUID()
     let view = LocalProcessTerminalView(frame:NSRect(x:0,y:0,width:900,height:220))
-    init(space: Workspace) {
+    init(space: Workspace, knowledgeRoot: URL) {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let tools = Bundle.main.executableURL!.deletingLastPathComponent().path
         let paths = "\(tools):\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/Library/TeX/texbin:/usr/bin:/bin:/usr/sbin:/sbin"
         let env = ["HOME="+home,"USER="+NSUserName(),"LOGNAME="+NSUserName(),"SHELL=/bin/zsh","PATH="+paths,
-                   "PAPER_DRAFT_INBOX="+space.file(".aipaper/inbox").path,"TERM=xterm-256color","COLORTERM=truecolor","LANG=en_US.UTF-8","TMPDIR="+NSTemporaryDirectory()]
+                   "PAPER_DRAFT_INBOX="+space.file(".aipaper/inbox").path,
+                   "PAPER_WORKSPACE="+space.url.path,"PAPER_KNOWLEDGE_HOME="+knowledgeRoot.path,
+                   "TERM=xterm-256color","COLORTERM=truecolor","LANG=en_US.UTF-8","TMPDIR="+NSTemporaryDirectory()]
         view.configureNativeColors()
         view.font = .monospacedSystemFont(ofSize:13,weight:.regular)
         view.startProcess(executable:"/bin/zsh",args:["-il"],environment:env,currentDirectory:space.url.path)
@@ -20,7 +22,7 @@ import SwiftTerm
 extension Desk {
     func shell(new:Bool = false) {
         if new || terminals.isEmpty {
-            terminals.append(Shell(space:ws));shellIndex = terminals.count - 1
+            terminals.append(Shell(space:ws,knowledgeRoot:knowledgeRoot));shellIndex = terminals.count - 1
         }
         terminalVisible = true;showReplay = false
         Task {try? await Task.sleep(for:.milliseconds(160))

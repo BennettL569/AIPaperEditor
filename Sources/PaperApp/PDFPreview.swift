@@ -70,7 +70,7 @@ final class ContinuousPDFView: PDFView {
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
         view.displaysPageBreaks = true
-        view.pageBreakMargins = NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
+        view.pageBreakMargins = NSEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
         view.pageShadowsEnabled = true
         view.backgroundColor = .clear
         view.acceptsDraggedFiles = false

@@ -3,10 +3,16 @@ import PackageDescription
 let package = Package(
     name: "AIPaperEditor",
     platforms: [.macOS(.v15)],
+    products: [
+        .library(name: "KnowledgeCore", targets: ["KnowledgeCore"]),
+        .executable(name: "PaperKnowledge", targets: ["PaperKnowledge"])
+    ],
     dependencies: [.package(url: "https://github.com/migueldeicaza/SwiftTerm.git", exact: "1.99.6")],
     targets: [
-        .executableTarget(name: "PaperApp", dependencies: ["SwiftTerm"]),
+        .target(name: "KnowledgeCore"),
+        .executableTarget(name: "PaperApp", dependencies: ["SwiftTerm", "KnowledgeCore"]),
         .executableTarget(name: "PaperDraft"),
-        .testTarget(name: "PaperTests", dependencies: ["PaperApp"])
+        .executableTarget(name: "PaperKnowledge", dependencies: ["KnowledgeCore"]),
+        .testTarget(name: "PaperTests", dependencies: ["PaperApp", "KnowledgeCore"])
     ]
 )

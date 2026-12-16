@@ -121,6 +121,22 @@ import UniformTypeIdentifiers
         sheet = nil
         message = nil
 
+        knowledgeTask?.cancel()
+        knowledgeOperation = UUID()
+        knowledgeRequestID = UUID()
+        knowledgeBusy = false
+        knowledgePreparing = false
+        knowledgeLibraries = []
+        selectedKnowledgeID = nil
+        knowledgeHits = []
+        knowledgeRecommendations = []
+        knowledgeRecommendationCandidates = []
+        knowledgeStatus = ""
+        knowledgeQuery = ""
+        knowledgePrompt = ""
+        // Global corpus and activation are deliberately outside portable project progress.
+        activeKnowledgeIDs = []
+
         ws = space
         entry = state.entry
         engine = state.engine

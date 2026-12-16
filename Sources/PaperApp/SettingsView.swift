@@ -57,7 +57,7 @@ struct SettingsView: View {
             }
         }
         .frame(width: 724, height: 544)
-        .background(.regularMaterial)
+        .background(Color.paper)
         .tint(Color.pine)
         .disabled(settings.busy)
         .interactiveDismissDisabled(settings.busy || editing != nil)
@@ -97,7 +97,7 @@ struct SettingsView: View {
     private var categorySidebar: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(tr("设置", "Settings")).font(.title2.bold())
+                Text(tr("设置", "Settings")).font(.system(size: 22, weight: .medium))
                 Spacer()
                 IconAction("xmark", tr("关闭设置", "Close Settings")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -116,12 +116,13 @@ struct SettingsView: View {
             .scrollDisabled(true)
         }
         .frame(maxHeight: .infinity)
+        .background(Color.panel)
     }
 
     private var detailHeader: some View {
         HStack(spacing: 12) {
             Text(showAPI ? tr("API 配置", "API Profiles") : tr("通用", "General"))
-                .font(.title2.bold())
+                .font(.system(size: 22, weight: .medium))
             Spacer()
             if showAPI && !settings.configurations.isEmpty { addButton }
         }
@@ -175,7 +176,10 @@ struct SettingsView: View {
                     }
                 }
             }
-        }.formStyle(.grouped)
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.paper)
     }
 
     private func changeEngine(_ engine: String) {
@@ -207,12 +211,11 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.horizontal, 14)
-                    .background(.regularMaterial,
-                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .background(Color.paper,
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .stroke(Color.primary.opacity(contrast == .increased ? 0.45 : 0.10),
                                 lineWidth: contrast == .increased ? 1 : 0.75))
-                    .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
                 }
                 Text(tr("每次发送前都会请你核对内容。终端独立登录，应用不会把密钥传给终端。",
                         "Review each request before sending. The terminal uses its own credentials."))
@@ -301,7 +304,7 @@ private struct APIConfigurationEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(isNew ? tr("添加 API", "Add API") : tr("编辑 API", "Edit API"))
-                .font(.title2.bold()).frame(height: 62)
+                .font(.system(size: 22, weight: .medium)).frame(height: 62)
             Divider()
             Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 14) {
                 GridRow {

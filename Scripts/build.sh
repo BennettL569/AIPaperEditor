@@ -9,6 +9,7 @@ app="$stage/AIPaperEditor.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -f "$bin/PaperApp" "$app/Contents/MacOS/AIPaperEditor"
 cp -f "$bin/PaperDraft" "$app/Contents/MacOS/paper-draft"
+cp -f "$bin/PaperKnowledge" "$app/Contents/MacOS/paper-knowledge"
 cp -f .build/checkouts/SwiftTerm/LICENSE "$app/Contents/Resources/SwiftTerm-LICENSE.txt"
 mkdir -p .build/Paper.iconset
 swift Scripts/Icon.swift .build/Paper.iconset
@@ -23,14 +24,15 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>AIPaperEditor</string>
 <key>CFBundleIdentifier</key><string>com.BennettL569.AIPaperEditor</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.2.2</string>
-<key>CFBundleVersion</key><string>5</string>
+<key>CFBundleShortVersionString</key><string>0.3.0</string>
+<key>CFBundleVersion</key><string>6</string>
 <key>CFBundleDevelopmentRegion</key><string>zh-Hans</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
 codesign --force --sign - "$app/Contents/MacOS/paper-draft"
+codesign --force --sign - "$app/Contents/MacOS/paper-knowledge"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 if [ -d dist/AIPaperEditor.app ]; then

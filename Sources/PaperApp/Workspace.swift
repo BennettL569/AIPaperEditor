@@ -1,7 +1,7 @@
 import Foundation
 
 enum Area: String, CaseIterable, Identifiable {
-    case write = "论文写作", data = "实验数据", code = "工程文件", idea = "创新点", files = "工作区文件", history = "操作记录"
+    case write = "论文写作", data = "实验数据", code = "工程文件", idea = "创新点", knowledge = "知识库", files = "工作区文件", history = "操作记录"
     var id: String { rawValue }
     var symbol: String {
         switch self {
@@ -9,6 +9,7 @@ enum Area: String, CaseIterable, Identifiable {
         case .data: "chart.bar.xaxis"
         case .code: "chevron.left.forwardslash.chevron.right"
         case .idea: "lightbulb"
+        case .knowledge: "books.vertical"
         case .files: "folder"
         case .history: "clock.arrow.circlepath"
         }
@@ -122,6 +123,7 @@ struct Workspace: Sendable {
         论文入口 paper/main.tex。不要覆盖原始数据、已有研究记录或作者的手改。
         本应用终端中，写作任务请由作者先打开接收，然后仅用 paper-draft '一句正文' 逐句提交到草稿，最后调用 paper-draft --finish。不要直接写入论文。
         实验记录写到 research/experiments，工程说明写到 research/projects，创新点写到 research/ideas。采用 Markdown，首行是一级标题。标明依据，禁止虚构结果。
+        知识库是全局资源，当前项目只激活需要使用的库。paper-knowledge list 查看库，paper-knowledge search <库ID> <问题> 检索，paper-knowledge stage <库ID> <文件...> 仅把文件加入待确认区。暂存不等于入库。只有作者明确授权构建后才能运行 paper-knowledge build <库ID>；授权指纹不匹配时停止并请作者重新确认，不要自行绕过。
         """)
         if sample {
             try write(Self.main,Self.entry)
