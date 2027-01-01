@@ -13,8 +13,8 @@ enum ReleaseCheck: Equatable, Sendable {
         case .current(let tag): tr("未发现更新的正式版。GitHub 最新版本为 \(tag)。", "No newer stable release found. GitHub lists \(tag).")
         case .unversioned: tr("无法比较版本号，请前往 GitHub 核对。", "Unable to compare versions. Check releases on GitHub.")
         case .noRelease: tr("未找到正式版本。", "No stable release found.")
-        case .cliFailed: tr("本机 gh 检查失败，请用已登录 GitHub 的浏览器查看版本。", "The gh check failed. Open Releases in a browser signed in to GitHub.")
-        case .inaccessible: tr("无法公开访问版本信息。若仓库为私有，请用已登录 GitHub 的浏览器查看。", "Release information isn’t public. For a private repository, open Releases in a browser signed in to GitHub.")
+        case .cliFailed: tr("本机 gh 检查失败，请用浏览器查看版本。", "The gh check failed. Open Releases in a browser.")
+        case .inaccessible: tr("暂时无法读取版本信息，可能是 GitHub 限制了访问频率。请稍后重试，或用浏览器查看。", "Can’t read release information right now. GitHub may be limiting requests. Try again later, or open Releases in a browser.")
         case .networkError: tr("无法连接 GitHub，请检查网络后重试。", "Can’t connect to GitHub. Check your connection and try again.")
         case .failed(let status): tr("检查失败（HTTP \(status)）。请稍后重试。", "Check failed (HTTP \(status)). Try again later.")
         }

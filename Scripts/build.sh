@@ -10,6 +10,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -f "$bin/PaperApp" "$app/Contents/MacOS/AIPaperEditor"
 cp -f "$bin/PaperDraft" "$app/Contents/MacOS/paper-draft"
 cp -f "$bin/PaperKnowledge" "$app/Contents/MacOS/paper-knowledge"
+cp -f LICENSE "$app/Contents/Resources/LICENSE.txt"
 cp -f .build/checkouts/SwiftTerm/LICENSE "$app/Contents/Resources/SwiftTerm-LICENSE.txt"
 mkdir -p .build/Paper.iconset
 swift Scripts/Icon.swift .build/Paper.iconset
