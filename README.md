@@ -101,3 +101,7 @@ swift test -c release -j 1 --no-parallel  # 窗口测试共享 NSApplication，�
 ```
 
 Swift Package Manager 锁定 [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) 版本。构建脚本将许可证复制到应用资源目录。更多信息见[最初可行性方案](./docs/可行性方案.md)，其中的规划范围大于本演示版。
+
+## 许可证
+
+本项目采用 [GPL-3.0](LICENSE) 许可证。依赖的 [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm) 采用 MIT 许可证。
